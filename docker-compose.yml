@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  
+  # 3. Contenedor Base de Datos (PostgreSQL)
+  db-postgres-Franco:
+    image: postgres:14
+    container_name: db-pg-Franco
+    environment:
+      # Lee las variables desde el archivo .env
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - mi-red-app
+
+  # 2. Contenedor Backend (API)
+  api-backend-Franco:
+    build: ./backend
+    container_name: api-node-Franco
+    ports:
+      - "${API_PORT}:${API_PORT}" # Usa la variable para el puerto
+    environment:
+      # Pasa las variables del .env al contenedor de la API
+      DB_HOST: db-postgres-Franco
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_NAME: ${POSTGRES_DB}
+      PORT: ${API_PORT}
+    depends_on:
+      - db-postgres-Franco
+    networks:
+      - mi-red-app
+
+  # 1. Contenedor Frontend (React)
+  frontend-web-Franco:
+    build: ./frontend
+    container_name: web-react-Franco
+    ports:
+      - "3000:3000"
+    stdin_open: true
+    tty: true
+    depends_on:
+      - api-backend-Franco
+    networks:
+      - mi-red-app
+
+# (El resto del archivo sigue igual)
+networks:
+  mi-red-app:
+    driver: bridge
+volumes:
+  postgres-data:
+    name: mi-proyecto-pg-data
